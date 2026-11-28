@@ -610,3 +610,53 @@ body {
   font-size: 11.5px;
   margin-bottom: 6px;
 }
+
+/* ---------- 桌面 ---------- */
+
+@media (min-width: 1280px) {
+  .wrap { max-width: 1060px; padding: 48px 40px 84px; }
+  html, body { font-size: 16px; }
+  h1 { font-size: 32px; letter-spacing: 0.02em; }
+  .lede { font-size: 16px; line-height: 1.85; }
+  .card { padding: 24px 26px; border-radius: 22px; }
+  .checks { font-size: 15px; line-height: 2.15; }
+  .step-title { font-size: 26px; }
+  .rec-time { font-size: 52px; }
+  .status { font-size: 19px; }
+
+  .mode { max-width: 380px; }
+  .mode-hint { max-width: 560px; }
+  button.primary, button.ghost { max-width: 380px; padding: 17px 20px; font-size: 16px; }
+
+  #screen-home .lede,
+  #screen-home .card,
+  #screen-home .footnote,
+  #screen-home .footer { max-width: 720px; }
+
+  #report-body { gap: 0 36px; }
+  .item { padding: 18px 20px; }
+  .conclusion { padding: 26px 30px; }
+  .sec-title { font-size: 15.5px; margin-top: 26px; }
+  .item-label, .item-value { font-size: 14.5px; }
+  .item-text { font-size: 13.5px; line-height: 1.8; }
+}
+
+/* 鼠标设备才有悬停反馈，触屏不会残留 */
+@media (hover: hover) and (pointer: fine) {
+  button.primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 26px rgba(14, 127, 184, 0.22);
+  }
+  button.ghost:hover { background: #F4F7FA; border-color: #E1E6EC; }
+  .mode-btn:hover { color: var(--ink); }
+  .heart-mini:hover { color: #D9738D; transform: scale(1.08); }
+  .star-link:hover { text-decoration: underline; }
+  .item:hover { border-color: #E3E8EF; }
+}
+
+/* 键盘可达性 */
+:focus-visible {
+  outline: 2px solid var(--blue-deep);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
