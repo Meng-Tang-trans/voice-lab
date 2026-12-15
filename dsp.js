@@ -419,7 +419,7 @@ export const F0_MEAN = 274.0;
 export const F0_SD = 21.0;
 
 /* 人群参考区间（文献/常用范围，非诊断标准） */
-export const F0_FEMALE_BAND = [165, 255];   // 成人女声说话常见范围 Hz
+export const F0_FEMALE_BAND = [180, 255];   // 成人女声说话范围 Hz，下界取女性化感知阈值
 export const VTL_FEMALE_BAND = [13.0, 16.0]; // 成人女声声道长度 cm（校准后）
 export const VTL_MALE_BAND = [16.5, 19.5];
 export const CPP_REF_SAMPLE = 1.5;           // 同工具参考女声样本的 CPP（相对基准）
@@ -433,9 +433,10 @@ export const RATE_BAND = [4.0, 7.5];         // 普通话日常语速 音节/秒
    ftm.band 依据：Cao & Lei (2017), J Forensic Sci Med 3(4):217-222。
    100 名普通话青年男性（均值 24.1 岁），朗读 F0 均值 128.4 Hz / 自由说话 122.4 Hz，
    77% 的说话人中位数落在 100–140 Hz。故取 100–150、中心 125、半宽 25。
-   mtf.band 仍为通用范围，尚无同等级别的普通话女声说话统计可引。 */
+   mtf.band 下界取女性化感知阈值 180 Hz（Kim 2020），上界 255 仍为通用范围。
+   尚无同等级别的普通话女声说话统计可引。 */
 export const F0_REF = {
-  mtf: { mean: 274.0, sd: 21.0, label: '女声', band: [165, 255], center: 210, half: 45 },
+  mtf: { mean: 274.0, sd: 21.0, label: '女声', band: [180, 255], center: 217.5, half: 37.5 },
   ftm: { mean: 162.0, sd: 21.0, label: '男声', band: [100, 150], center: 125, half: 25 },
 };
 
@@ -443,6 +444,13 @@ export const VTL_REF = {
   mtf: { band: [13.0, 16.0], center: 14.5, half: 1.5, label: '女声' },
   ftm: { band: [16.5, 19.5], center: 18.0, half: 1.5, label: '男声' },
 };
+
+/* 女性化感知阈值：F0 低于 180 Hz 时，被听成女性的比例明显下降。
+   来源：Kim HT. Vocal Feminization for Transgender Women: Current Strategies
+   and Patient Perspectives. Int J Gen Med. 2020;13:43–52. doi:10.2147/IJGM.S205102
+   （该综述引用 Gorham-Rowan & Morris 2000）。
+   注意：这是「感知阈值」，不是女声分布的下界，两者含义不同。 */
+export const F0_FEMININE_THRESHOLD = 180;
 
 function erf(x) {
   const sign = x < 0 ? -1 : 1;
@@ -689,10 +697,12 @@ export function buildSpeechReport({ f0Median, f0RangeSt, formants, cppMedian, rh
 
   if (f0Median != null) {
     const inBand = f0Median >= fLo && f0Median <= fHi;
+    const belowThreshold = dir === 'mtf' && f0Median < F0_FEMININE_THRESHOLD;
     const items = [{
       label: '说话 F0 中位数', value: `${f0Median.toFixed(0)} Hz`, kind: 'interval',
       viz: makeViz(f0Median, f0Ref.center, f0Ref.half, '偏低', '偏高'),
-      text: `${f0Ref.label}说话参考 ${fLo}–${fHi} Hz（${inBand ? '区间内' : '区间外'}）`,
+      text: `${f0Ref.label}说话参考 ${fLo}–${fHi} Hz（${inBand ? '区间内' : '区间外'}）`
+        + (dir === 'mtf' ? `；女性化感知阈值 ${F0_FEMININE_THRESHOLD} Hz（Kim 2020）` : ''),
     }];
     if (f0RangeSt != null) {
       items.push({
@@ -701,8 +711,13 @@ export function buildSpeechReport({ f0Median, f0RangeSt, formants, cppMedian, rh
       });
     }
     sections.push({ title: '音高', items });
-    notes.push(`音高 ${f0Median.toFixed(0)} Hz，${inBand ? '在' : '不在'}${f0Ref.label}常见范围内`);
-    if (!inBand) priority.push(['音高（' + (f0Median < fLo ? '偏低' : '偏高') + '）', 2]);
+    notes.push(`音高 ${f0Median.toFixed(0)} Hz，${inBand ? '在' : '不在'}${f0Ref.label}常见范围内`
+      + (belowThreshold ? `，且低于女性化感知阈值 ${F0_FEMININE_THRESHOLD} Hz` : ''));
+    if (belowThreshold) {
+      priority.push([`音高（低于女性化感知阈值 ${F0_FEMININE_THRESHOLD} Hz）`, 3]);
+    } else if (!inBand) {
+      priority.push(['音高（' + (f0Median < fLo ? '偏低' : '偏高') + '）', 2]);
+    }
   }
 
   if (vtl || (formants && formants.F1 != null)) {
